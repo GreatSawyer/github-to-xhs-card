@@ -1,0 +1,45 @@
+# GitHub → 小红书卡片生成器
+
+输入 GitHub 项目地址，一键读取 README，借助 AI（OpenAI 格式接口）解析出种草文案，
+自动填充到小红书风格卡片模板中，支持多种风格切换与 PNG 导出。
+
+**纯前端静态页面**，无需后端，直接用浏览器打开 `index.html` 即可使用。
+
+## 功能
+
+- ✅ **智能生成**：粘贴项目地址（支持 `https://github.com/owner/repo`、`owner/repo`、`.git` 等格式），点击【✨ 智能生成】自动：
+  1. 通过 GitHub API 读取仓库信息（Stars / 语言 / 描述 / 主题标签）与 README 原文
+  2. 调用 OpenAI 格式接口（`/chat/completions`）解析出标题、副标题、亮点、一句话总结等结构化文案
+  3. 自动填充到卡片模板，全流程状态可见
+- ✅ **接口可配置**：右上角【⚙️ 配置 API】弹窗可配置 Base URL / API Key / 模型 / 温度 / GitHub Token，内置 OpenAI、DeepSeek、火山方舟（豆包）、硅基流动、Ollama 预设，支持一键测试连接。所有配置仅保存在本机浏览器 localStorage
+- ✅ **多种卡片风格**：复古杂志（参考 example.jpg）／小红书暖粉／极简黑白／暗夜科技，一键切换
+- ✅ **实时预览 + 导出**：右侧 1080×1440（3:4 小红书首图比例）实时预览，支持导出 PNG、复制图片到剪贴板
+- ✅ **手动微调**：所有卡片字段（标题、亮点、引用、页脚等）均可在左侧表单中编辑并实时同步；内容过长自动紧凑排版
+- ✅ 草稿自动保存，刷新不丢失
+
+## 使用
+
+1. 用 Chrome / Edge 直接打开 `index.html`（或部署到任意静态服务器）
+2. 点击右上角【⚙️ 配置 API】，填写 OpenAI 格式接口信息并保存
+   - 接口需允许浏览器跨域（CORS）
+   - 可选填写 GitHub Token，避免匿名 API 限流（60 次/小时）
+3. 粘贴项目地址 → 点击【✨ 智能生成】
+4. 在左侧微调文案、切换风格 → 【⬇️ 导出 PNG】
+
+## 目录结构
+
+```
+├── index.html        # 页面入口
+├── css/style.css     # 应用界面 + 4 套卡片主题
+├── js/github.js      # GitHub API（仓库信息 / README）
+├── js/ai.js          # OpenAI 格式接口客户端 + 提示词
+├── js/card.js        # 卡片渲染与自适应
+├── js/export.js      # html2canvas 导出（多 CDN 兜底）
+├── js/app.js         # 主逻辑
+└── example.jpg       # 卡片排版参考
+```
+
+## 隐私
+
+API Key、GitHub Token 仅存储在本机浏览器 localStorage，页面不含任何统计/上报代码；
+请求只发往你配置的 AI 接口与 GitHub 官方 API。
