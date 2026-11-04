@@ -9,7 +9,7 @@
     /**
      * data 字段：
      * no, series, tagline, index, category, title, subtitle, stars, usage,
-     * points[], quote, audience, caveat, repo, emoji, lang, caption,
+     * points[], quote, audience, caveat, repo, emoji, lang,
      * author, date(yyyy-mm-dd), page, pageTotal, image(可空, {src})
      */
     render(data) {
@@ -20,7 +20,10 @@
       $('xcNo').textContent = 'NO.' + val(d.no, '001');
       $('xcTagline').textContent = val(d.tagline, '高星项目 · 逐个认识');
 
-      $('xcKickerIndex').textContent = '精选 ' + val(d.index, '01');
+      // 序号留空 → 隐藏「精选 01 /」前缀，分类文字自动靠左
+      const index = val(d.index);
+      $('xcKickerIndex').textContent = '精选 ' + (index || '01');
+      $('xcKickerPrefix').style.display = index ? '' : 'none';
       $('xcCategory').textContent = val(d.category, '开源项目');
 
       $('xcTitle').textContent = val(d.title, '未命名项目');
@@ -51,7 +54,6 @@
       const lang = val(d.lang);
       $('xcLang').textContent = lang;
       $('xcLang').style.display = lang ? '' : 'none';
-      $('xcCaption').textContent = val(d.caption);
 
       // 要点列表
       const list = $('xcPoints');
@@ -76,13 +78,19 @@
       $('xcCaveat').textContent = val(d.caveat, '以仓库最新说明为准。');
       $('xcRepo').textContent = val(d.repo, '-');
 
-      // 页脚
+      // 页脚：日期/页码均可留空隐藏；页码隐藏时日期自动排到最右
       const author = val(d.author);
       const series = val(d.series, 'GitHub 宝藏精选');
       $('xcAuthor').textContent = author ? (author + ' · ' + series) : series;
-      $('xcDate').textContent = val(d.date).replace(/-/g, '.') || '—';
-      $('xcPage').textContent = val(d.page, '01');
-      $('xcPageTotal').textContent = val(d.pageTotal, '01');
+      const date = val(d.date).replace(/-/g, '.');
+      $('xcDate').textContent = date;
+      $('xcDate').style.display = date ? '' : 'none';
+      const page = val(d.page);
+      $('xcPageBox').style.display = page ? '' : 'none';
+      if (page) {
+        $('xcPage').textContent = page;
+        $('xcPageTotal').textContent = val(d.pageTotal, '01');
+      }
 
       this.fit();
     },

@@ -56,7 +56,7 @@
         <summary>基础信息</summary>
         <div class="grid2">
           <div class="field"><label>栏目编号</label><input id="f_no" placeholder="002"></div>
-          <div class="field"><label>精选序号</label><input id="f_index" placeholder="01"></div>
+          <div class="field"><label>精选序号（留空则分类靠左）</label><input id="f_index" placeholder="01"></div>
         </div>
         <div class="field"><label>栏目名称（左上角）</label><input id="f_series"></div>
         <div class="field"><label>右上角标语</label><input id="f_tagline"></div>
@@ -96,7 +96,6 @@
             <button id="btnImgClear" class="btn ghost small">清除图片</button>
           </div>
         </div>
-        <div class="field"><label>图片说明</label><input id="f_caption" placeholder="功能概念插画 · 非实测界面"></div>
       </details>
 
       <details class="group">
@@ -106,8 +105,8 @@
           <div class="field"><label>署名</label><input id="f_author"></div>
         </div>
         <div class="grid2">
-          <div class="field"><label>核验日期</label><input type="date" id="f_date"></div>
-          <div class="field"><label>页码</label>
+          <div class="field"><label>日期（留空隐藏）</label><input type="date" id="f_date"></div>
+          <div class="field"><label>页码（留空隐藏）</label>
             <div class="grid2 tight"><input id="f_page" placeholder="02"><input id="f_pageTotal" placeholder="11"></div>
           </div>
         </div>
@@ -144,7 +143,7 @@
           </header>
 
           <div class="xc-kicker">
-            <span id="xcKickerIndex">精选 01</span><i class="xc-slash">/</i><span id="xcCategory">Windows 效率工具</span>
+            <span id="xcKickerPrefix"><span id="xcKickerIndex">精选 01</span><i class="xc-slash">/</i></span><span id="xcCategory">Windows 效率工具</span>
           </div>
 
           <h1 class="xc-title" id="xcTitle">PowerToys</h1>
@@ -165,7 +164,6 @@
                 <span class="xc-visual-emoji" id="xcEmoji">🪟</span>
                 <img class="xc-visual-img" id="xcImg" alt="" hidden>
               </div>
-              <figcaption class="xc-visual-cap" id="xcCaption">功能概念插画 · 非实测界面</figcaption>
             </figure>
             <div class="xc-points">
               <h3 class="xc-points-title">能用来做什么</h3>
@@ -198,8 +196,8 @@
 
           <footer class="xc-footer">
             <span class="xc-foot-left" id="xcAuthor">Mr. Vmn · GitHub 宝藏精选</span>
-            <span class="xc-foot-right">核验 <span id="xcDate">2026.10.23</span></span>
-            <span class="xc-page"><b id="xcPage">02</b> <i>/</i> <span id="xcPageTotal">11</span></span>
+            <span class="xc-foot-right" id="xcDate">2026.11.04</span>
+            <span class="xc-page" id="xcPageBox"><b id="xcPage">02</b> <i>/</i> <span id="xcPageTotal">11</span></span>
           </footer>
 
         </div>
