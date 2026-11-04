@@ -130,13 +130,18 @@
   }
 
   /* ---------------- 配置弹窗 ---------------- */
+  // 弹窗一旦有手动输入，就不再用已保存配置覆盖表单（关闭重开也不丢已填内容）
+  let cfgTouched = false;
+
   function openConfig() {
-    const cfg = GX.ai.load();
-    $('cfg_baseUrl').value = cfg.baseUrl;
-    $('cfg_apiKey').value = cfg.apiKey;
-    $('cfg_model').value = cfg.model;
-    $('cfg_temp').value = cfg.temperature;
-    $('cfg_ghToken').value = cfg.ghToken || '';
+    if (!cfgTouched) {
+      const cfg = GX.ai.load();
+      $('cfg_baseUrl').value = cfg.baseUrl;
+      $('cfg_apiKey').value = cfg.apiKey;
+      $('cfg_model').value = cfg.model;
+      $('cfg_temp').value = cfg.temperature;
+      $('cfg_ghToken').value = cfg.ghToken || '';
+    }
     $('configModal').hidden = false;
   }
   function closeConfig() { $('configModal').hidden = true; }
@@ -303,10 +308,14 @@
       }
     });
 
-    // 配置弹窗
+    // 配置弹窗：只允许通过右上角 ✕ 或「保存配置」关闭，
+    // 点击遮罩层 / 按 Esc 均不关闭，避免复制粘贴信息时误关丢失输入
     $('btnConfig').addEventListener('click', openConfig);
     $('cfgClose').addEventListener('click', closeConfig);
-    $('configModal').addEventListener('click', e => { if (e.target === $('configModal')) closeConfig(); });
+
+    ['cfg_baseUrl', 'cfg_apiKey', 'cfg_model', 'cfg_temp', 'cfg_ghToken'].forEach(id => {
+      $(id).addEventListener('input', () => { cfgTouched = true; });
+    });
 
     $('cfgSave').addEventListener('click', () => {
       const cfg = readConfigForm();
@@ -315,6 +324,7 @@
         return;
       }
       GX.ai.save(cfg);
+      cfgTouched = false;
       refreshCfgChip();
       closeConfig();
       toast('✅ 配置已保存到本机', 'ok');
@@ -341,10 +351,7 @@
       if (!b) return;
       $('cfg_baseUrl').value = b.dataset.b;
       $('cfg_model').value = b.dataset.m;
-    });
-
-    document.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && !$('configModal').hidden) closeConfig();
+      cfgTouched = true;
     });
   }
 
