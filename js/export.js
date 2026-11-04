@@ -74,7 +74,14 @@
       }
       const canvas = await toCanvas(cardEl);
       const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      } catch (e) {
+        if (e && (e.name === 'NotAllowedError' || /permission/i.test(String(e.message)))) {
+          throw new Error('浏览器未授权剪贴板写入，请允许权限后重试，或使用「导出 PNG」。');
+        }
+        throw e;
+      }
     }
   };
 })();

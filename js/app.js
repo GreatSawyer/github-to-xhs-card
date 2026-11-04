@@ -34,7 +34,7 @@
 
   /* ---------------- 表单数据 ---------------- */
   const FIELDS = ['no', 'index', 'series', 'tagline', 'category', 'title', 'subtitle',
-    'stars', 'usage', 'points', 'quote', 'audience', 'caveat', 'lang', 'caption',
+    'stars', 'usage', 'points', 'quote', 'audience', 'caveat', 'emoji', 'lang', 'caption',
     'repo', 'author', 'date', 'page', 'pageTotal'];
 
   function collect() {
@@ -76,7 +76,7 @@
     quote: '微软做的免费效率工具箱，把常用操作变得更顺手。',
     audience: 'Windows 办公和学习用户',
     caveat: '仅支持 Windows；功能较多，可按需开启。',
-    lang: 'C++', emoji: '', caption: '功能概念插画 · 非实测界面',
+    lang: 'C++', emoji: '🪟', caption: '功能概念插画 · 非实测界面',
     repo: 'microsoft/PowerToys', author: 'Mr. Vmn',
     date: todayStr(), page: '02', pageTotal: '11'
   };

@@ -22,6 +22,7 @@
 1. 用 Chrome / Edge 直接打开 `index.html`（或部署到任意静态服务器）
 2. 点击右上角【⚙️ 配置 API】，填写 OpenAI 格式接口信息并保存
    - 接口需允许浏览器跨域（CORS）
+   - 火山方舟 Agent Plan 套餐：Base URL 填 `https://ark.cn-beijing.volces.com/api/plan/v3`（其网关暂不允许浏览器直接携带 Authorization 头，如需使用请自建一层本地代理转发）；按量付费平台：填 `/api/v3` 并把模型名换成 `ep-xxx` 接入点 ID
    - 可选填写 GitHub Token，避免匿名 API 限流（60 次/小时）
 3. 粘贴项目地址 → 点击【✨ 智能生成】
 4. 在左侧微调文案、切换风格 → 【⬇️ 导出 PNG】

@@ -222,7 +222,7 @@
     <div class="presets" id="cfgPresets">
       <button data-b="https://api.openai.com/v1" data-m="gpt-4o-mini">OpenAI</button>
       <button data-b="https://api.deepseek.com/v1" data-m="deepseek-chat">DeepSeek</button>
-      <button data-b="https://ark.cn-beijing.volces.com/api/v3" data-m="doubao-seed-1-6-251015">火山方舟 · 豆包</button>
+      <button data-b="https://ark.cn-beijing.volces.com/api/plan/v3" data-m="doubao-seed-2-1-lite-260915">火山方舟 · 豆包（Agent Plan）</button>
       <button data-b="https://api.siliconflow.cn/v1" data-m="Qwen/Qwen2.5-72B-Instruct">硅基流动</button>
       <button data-b="http://localhost:11434/v1" data-m="qwen2.5:7b">Ollama 本地</button>
     </div>
@@ -238,7 +238,7 @@
     <label class="mlabel">GitHub Token（可选，避免匿名限流）</label>
     <input id="cfg_ghToken" type="password" spellcheck="false" placeholder="ghp_...（留空则匿名访问）">
 
-    <p class="hint">🔒 Key 仅保存在本机浏览器 localStorage，不会上传到任何服务器。接口需支持浏览器跨域（CORS）方可直接调用。</p>
+    <p class="hint">🔒 Key 仅保存在本机浏览器 localStorage，不会上传到任何服务器。接口需支持浏览器跨域（CORS）方可直接调用。<br>💡 火山方舟：Agent Plan 套餐用 <code>/api/plan/v3</code> + 模型名（其网关暂不允许浏览器直接携带 Authorization，需自建代理转发）；按量付费平台用 <code>/api/v3</code> + <code>ep-xxx</code> 接入点。</p>
 
     <div class="modal-foot">
       <button id="cfgTest" class="btn ghost">🔌 测试连接</button>

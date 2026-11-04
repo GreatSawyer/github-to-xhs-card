@@ -269,6 +269,7 @@ label { font-size: 12px; color: var(--muted); }
   display: grid; place-items: center;
   padding: 20px;
 }
+.modal-overlay[hidden] { display: none; }
 .modal {
   width: 520px; max-width: 100%;
   max-height: 90vh; overflow-y: auto;
