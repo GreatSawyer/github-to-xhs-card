@@ -81,10 +81,29 @@
     date: todayStr(), page: '02', pageTotal: '11'
   };
 
+  const DEMO_XHS = {
+    title: '🪟 Windows 原来还能这样用？微软宝藏工具箱',
+    content: '微软官方出品的免费效率工具箱 PowerToys，把 Windows 常用操作全部变顺手👇\n🖥️ 窗口一键分区排版\n📁 文件批量重命名\n🔍 识别屏幕上的文字\n装完直呼相见恨晚，办公学习效率直接翻倍！\n先收藏起来慢慢看～',
+    tags: '#GitHub #开源项目 #Windows #效率工具 #PowerToys'
+  };
+
+  function fillXhsPanel(x) {
+    $('xhs_title').value = x.title || '';
+    $('xhs_content').value = x.content || '';
+    $('xhs_tags').value = x.tags || '';
+  }
+
+  function showXhsPanel() {
+    $('xhsCopyPanel').hidden = false;
+    fitPreview();
+  }
+
   function loadDemo() {
     state.image = null;
     fillForm(DEMO);
     renderAll();
+    fillXhsPanel(DEMO_XHS);
+    showXhsPanel();
   }
 
   /* ---------------- 预览缩放 ---------------- */
@@ -92,13 +111,49 @@
     const area = $('previewArea');
     const stage = $('previewStage');
     const wrap = $('previewWrap');
+    const panel = $('xhsCopyPanel');
     const pad = 72;
-    const s = Math.min((area.clientWidth - pad) / 1080, (area.clientHeight - pad) / 1440, 1);
+    // 文案面板可见且与卡片并排时，为它预留横向空间
+    const sideBySide = !panel.hidden && panel.offsetTop - wrap.offsetTop < 80;
+    const availW = area.clientWidth - pad - (sideBySide ? panel.offsetWidth + 24 : 0);
+    const availH = area.clientHeight - pad;
+    const s = Math.max(0.1, Math.min(availW / 1080, availH / 1440, 1));
     stage.style.transform = 'scale(' + s + ')';
     wrap.style.width = 1080 * s + 'px';
     wrap.style.height = 1440 * s + 'px';
   }
   window.addEventListener('resize', fitPreview);
+
+  /* ---------------- 文本复制（含 file:// 环境降级） ---------------- */
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise((resolve, reject) => {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        const ok = document.execCommand('copy');
+        ta.remove();
+        ok ? resolve() : reject(new Error('复制失败，请手动选择文本复制'));
+      } catch (e) {
+        ta.remove();
+        reject(e);
+      }
+    });
+  }
+
+  function copyField(id) {
+    const val = $(id).value;
+    if (!val.trim()) { toast('内容为空，先运行「智能生成」或手动填写', 'warn'); return; }
+    copyText(val).then(
+      () => toast('✅ 已复制到剪贴板', 'ok', 2000),
+      e => toast('复制失败：' + (e.message || e), 'error')
+    );
+  }
 
   /* ---------------- 样式选择 ---------------- */
   const THEMES = [
@@ -231,7 +286,16 @@
       $('f_emoji').value = content.emoji;
       renderAll();
       setStep(3, 'done');
-      toast('✅ 卡片生成完成，可继续手动微调', 'ok');
+
+      // 同步生成小红书发布文案
+      fillXhsPanel({
+        title: content.xhs_title || $('f_subtitle').value,
+        content: content.xhs_content || ($('f_quote').value + '\n' + content.points.join('、') + '。'),
+        tags: (content.xhs_tags || []).join(' ')
+      });
+      showXhsPanel();
+
+      toast('✅ 卡片生成完成，发布文案已同步生成', 'ok');
     } catch (e) {
       // 找到当前活跃步骤标记为失败
       const active = document.querySelector('#steps li[data-state="active"]');
@@ -306,6 +370,22 @@
       } catch (e) {
         toast(e.message, 'warn', 5000);
       }
+    });
+
+    // 小红书文案复制按钮
+    document.querySelectorAll('.xhs-block [data-copy]').forEach(btn => {
+      btn.addEventListener('click', () => copyField(btn.dataset.copy));
+    });
+    $('btnCopyAll').addEventListener('click', () => {
+      const title = $('xhs_title').value.trim();
+      const content = $('xhs_content').value.trim();
+      const tags = $('xhs_tags').value.trim();
+      const all = [title, content, tags].filter(Boolean).join('\n\n');
+      if (!all) { toast('内容为空，先运行「智能生成」或手动填写', 'warn'); return; }
+      copyText(all).then(
+        () => toast('✅ 标题 + 正文 + 标签 已全部复制', 'ok', 2400),
+        e => toast('复制失败：' + (e.message || e), 'error')
+      );
     });
 
     // 配置弹窗：只允许通过右上角 ✕ 或「保存配置」关闭，

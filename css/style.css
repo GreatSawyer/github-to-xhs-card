@@ -232,14 +232,48 @@ label { font-size: 12px; color: var(--muted); }
 .preview {
   overflow: auto;
   padding: 36px;
-  display: grid;
-  place-items: start center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+  justify-content: center;
+  gap: 24px;
+  position: relative;
   background:
     radial-gradient(#202939 1px, transparent 1.5px) 0 0 / 24px 24px,
     #0d1017;
 }
 #previewWrap { position: relative; }
 #previewStage { transform-origin: top left; }
+
+/* ---------- 小红书发布文案面板 ---------- */
+.xhs-copy {
+  width: 440px;
+  max-width: calc(100% - 8px);
+  flex: 0 0 auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.xhs-copy[hidden] { display: none; }
+.xhs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.xhs-head h2 { margin: 0; font-size: 13.5px; }
+.xhs-block { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+.xhs-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+}
+.xhs-block textarea { font-size: 13px; line-height: 1.65; }
+.xhs-hint { margin: 2px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.6; }
 
 /* ---------- Toast ---------- */
 .toast {

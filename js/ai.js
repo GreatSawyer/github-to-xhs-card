@@ -125,7 +125,10 @@
         '  "summary": "一句话看懂这个项目，32字以内",',
         '  "audience": "适合什么人，18字以内",',
         '  "caveat": "用之前需要知道的一点（平台限制/付费/门槛等），26字以内",',
-        '  "emoji": "一个与项目最贴合的 emoji，如 🪟🤖🧠📊"',
+        '  "emoji": "一个与项目最贴合的 emoji，如 🪟🤖🧠📊",',
+        '  "xhs_title": "小红书笔记标题，20字以内，带1个贴合的emoji，有吸引力、不标题党",',
+        '  "xhs_content": "小红书笔记正文，120~180字：首句点出痛点或亮点；中间用2-3行展开项目能做什么（内容参考 points，可换行，可用少量emoji）；结尾一句互动引导（如收藏起来慢慢看/评论区聊聊）。全程口语化种草风",',
+        '  "xhs_tags": ["小红书话题标签，5-8个，每个以#开头：必含 #GitHub #开源项目，再加项目领域/人群相关标签"]',
         '}',
         '注意：points 不要照抄 README 小标题，要提炼成用户能获得的价值。'
       ].join('\n');
@@ -149,7 +152,7 @@
       const content = await this.chat(cfg, [
         { role: 'system', content: sys },
         { role: 'user', content: facts }
-      ], { maxTokens: 800 });
+      ], { maxTokens: 1400 });
 
       const obj = this.extractJSON(content);
 
@@ -158,6 +161,10 @@
       let points = Array.isArray(obj.points) ? obj.points.map(str).filter(Boolean) : [];
       points = points.slice(0, 4);
       if (!points.length) points = ['详见项目 README'];
+
+      let tags = Array.isArray(obj.xhs_tags) ? obj.xhs_tags.map(str).filter(Boolean) : [];
+      tags = tags.map(t => (/^#/.test(t) ? t : '#' + t.replace(/^#+/, ''))).slice(0, 8);
+      if (!tags.length) tags = ['#GitHub', '#开源项目'];
 
       return {
         title: str(obj.title) || (meta.name || ''),
@@ -169,7 +176,10 @@
         audience: str(obj.audience),
         caveat: str(obj.caveat),
         emoji: str(obj.emoji) || '📦',
-        stars: starsText || str(obj.stars)
+        stars: starsText || str(obj.stars),
+        xhs_title: str(obj.xhs_title),
+        xhs_content: str(obj.xhs_content),
+        xhs_tags: tags
       };
     },
 

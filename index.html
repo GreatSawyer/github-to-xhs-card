@@ -133,8 +133,7 @@
   <!-- ============ 右侧卡片预览 ============ -->
   <section class="preview" id="previewArea">
     <div id="previewWrap">
-      <div id="previewStage">
-        <div class="xcard style-magazine" id="cardRoot">
+      <div id="previewStage">        <div class="xcard style-magazine" id="cardRoot">
 
           <header class="xc-top">
             <span class="xc-brand" id="xcBrand">GitHub 宝藏精选</span>
@@ -202,6 +201,36 @@
 
         </div>
       </div>
+    </div>
+
+    <!-- 小红书发布文案（AI 解析后同步生成） -->
+    <div class="xhs-copy" id="xhsCopyPanel" hidden>
+      <div class="xhs-head">
+        <h2>📝 小红书发布文案</h2>
+        <button id="btnCopyAll" class="btn ghost small">📋 复制全部</button>
+      </div>
+      <div class="xhs-block">
+        <div class="xhs-block-head">
+          <span>标题（≤20字）</span>
+          <button class="btn link small" data-copy="xhs_title">复制</button>
+        </div>
+        <textarea id="xhs_title" rows="2" placeholder="AI 解析完成后自动生成"></textarea>
+      </div>
+      <div class="xhs-block">
+        <div class="xhs-block-head">
+          <span>正文</span>
+          <button class="btn link small" data-copy="xhs_content">复制</button>
+        </div>
+        <textarea id="xhs_content" rows="7" placeholder="AI 解析完成后自动生成"></textarea>
+      </div>
+      <div class="xhs-block">
+        <div class="xhs-block-head">
+          <span>标签</span>
+          <button class="btn link small" data-copy="xhs_tags">复制</button>
+        </div>
+        <textarea id="xhs_tags" rows="2" placeholder="AI 解析完成后自动生成"></textarea>
+      </div>
+      <p class="xhs-hint">AI 解析项目后自动生成，可直接编辑；发布时标题填入笔记标题框，正文 + 标签一起填入正文框。</p>
     </div>
   </section>
 
