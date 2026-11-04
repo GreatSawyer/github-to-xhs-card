@@ -31,7 +31,7 @@
   <!-- ============ 左侧操作栏 ============ -->
   <aside class="sidebar">
 
-    <section class="panel">
+    <section class="panel p-input">
       <h2><span class="stepnum">①</span> 获取项目信息</h2>
       <div class="urlrow">
         <input id="repoUrl" spellcheck="false"
@@ -49,7 +49,7 @@
       </details>
     </section>
 
-    <section class="panel">
+    <section class="panel p-edit">
       <h2><span class="stepnum">②</span> 卡片内容 <em class="muted">（可手动编辑）</em></h2>
 
       <details open class="group">
@@ -113,13 +113,9 @@
       </details>
     </section>
 
-    <section class="panel">
-      <h2><span class="stepnum">③</span> 卡片样式</h2>
+    <section class="panel p-style">
+      <h2><span class="stepnum">③</span> 样式与导出</h2>
       <div class="style-grid" id="styleGrid"></div>
-    </section>
-
-    <section class="panel">
-      <h2><span class="stepnum">④</span> 导出</h2>
       <div class="export-row">
         <button id="btnExport" class="btn primary">⬇️ 导出 PNG</button>
         <button id="btnCopy" class="btn ghost">📋 复制图片</button>
@@ -202,37 +198,37 @@
         </div>
       </div>
     </div>
-
-    <!-- 小红书发布文案（AI 解析后同步生成） -->
-    <div class="xhs-copy" id="xhsCopyPanel" hidden>
-      <div class="xhs-head">
-        <h2>📝 小红书发布文案</h2>
-        <button id="btnCopyAll" class="btn ghost small">📋 复制全部</button>
-      </div>
-      <div class="xhs-block">
-        <div class="xhs-block-head">
-          <span>标题（≤20字）</span>
-          <button class="btn link small" data-copy="xhs_title">复制</button>
-        </div>
-        <textarea id="xhs_title" rows="2" placeholder="AI 解析完成后自动生成"></textarea>
-      </div>
-      <div class="xhs-block">
-        <div class="xhs-block-head">
-          <span>正文</span>
-          <button class="btn link small" data-copy="xhs_content">复制</button>
-        </div>
-        <textarea id="xhs_content" rows="7" placeholder="AI 解析完成后自动生成"></textarea>
-      </div>
-      <div class="xhs-block">
-        <div class="xhs-block-head">
-          <span>标签</span>
-          <button class="btn link small" data-copy="xhs_tags">复制</button>
-        </div>
-        <textarea id="xhs_tags" rows="2" placeholder="AI 解析完成后自动生成"></textarea>
-      </div>
-      <p class="xhs-hint">AI 解析项目后自动生成，可直接编辑；发布时标题填入笔记标题框，正文 + 标签一起填入正文框。</p>
-    </div>
   </section>
+
+  <!-- 小红书发布文案（AI 解析后同步生成，常驻第三栏） -->
+  <aside class="xhs-copy" id="xhsCopyPanel">
+    <div class="xhs-head">
+      <h2>📝 小红书发布文案</h2>
+      <button id="btnCopyAll" class="btn ghost small">📋 复制全部</button>
+    </div>
+    <div class="xhs-block">
+      <div class="xhs-block-head">
+        <span>标题（≤20字）<b class="xhs-count" id="xhsTitleCount">0/20</b></span>
+        <button class="btn link small" data-copy="xhs_title">复制</button>
+      </div>
+      <textarea id="xhs_title" rows="2" placeholder="AI 解析完成后自动生成"></textarea>
+    </div>
+    <div class="xhs-block">
+      <div class="xhs-block-head">
+        <span>正文</span>
+        <button class="btn link small" data-copy="xhs_content">复制</button>
+      </div>
+      <textarea id="xhs_content" rows="7" placeholder="AI 解析完成后自动生成"></textarea>
+    </div>
+    <div class="xhs-block">
+      <div class="xhs-block-head">
+        <span>标签</span>
+        <button class="btn link small" data-copy="xhs_tags">复制</button>
+      </div>
+      <textarea id="xhs_tags" rows="2" placeholder="AI 解析完成后自动生成"></textarea>
+    </div>
+    <p class="xhs-hint">AI 解析项目后自动生成，可直接编辑；发布时标题填入笔记标题框，正文 + 标签一起填入正文框。</p>
+  </aside>
 
 </main>
 

@@ -87,15 +87,18 @@
     tags: '#GitHub #开源项目 #Windows #效率工具 #PowerToys'
   };
 
+  function updateTitleCount() {
+    const n = Array.from($('xhs_title').value.trim()).length;
+    const el = $('xhsTitleCount');
+    el.textContent = n + '/20';
+    el.classList.toggle('over', n > 20);
+  }
+
   function fillXhsPanel(x) {
     $('xhs_title').value = x.title || '';
     $('xhs_content').value = x.content || '';
     $('xhs_tags').value = x.tags || '';
-  }
-
-  function showXhsPanel() {
-    $('xhsCopyPanel').hidden = false;
-    fitPreview();
+    updateTitleCount();
   }
 
   function loadDemo() {
@@ -103,26 +106,34 @@
     fillForm(DEMO);
     renderAll();
     fillXhsPanel(DEMO_XHS);
-    showXhsPanel();
   }
 
   /* ---------------- 预览缩放 ---------------- */
+  // 断点与 CSS 约定一致：≥1400px 三栏 / ≤1399px 两栏或单列（纵向自然流）
+  const mqWide = window.matchMedia('(min-width: 1400px)');
+
   function fitPreview() {
     const area = $('previewArea');
     const stage = $('previewStage');
     const wrap = $('previewWrap');
-    const panel = $('xhsCopyPanel');
-    const pad = 72;
-    // 文案面板可见且与卡片并排时，为它预留横向空间
-    const sideBySide = !panel.hidden && panel.offsetTop - wrap.offsetTop < 80;
-    const availW = area.clientWidth - pad - (sideBySide ? panel.offsetWidth + 24 : 0);
-    const availH = area.clientHeight - pad;
+    const pad = mqWide.matches ? 72 : 48;
+    const availW = area.clientWidth - pad;
+    // 三栏：卡片在独立预览列内按高宽双向适配；两栏/单列：预览纵向自然流，只按宽度缩放
+    const availH = mqWide.matches ? area.clientHeight - pad : Infinity;
     const s = Math.max(0.1, Math.min(availW / 1080, availH / 1440, 1));
     stage.style.transform = 'scale(' + s + ')';
     wrap.style.width = 1080 * s + 'px';
     wrap.style.height = 1440 * s + 'px';
   }
   window.addEventListener('resize', fitPreview);
+  if (mqWide.addEventListener) mqWide.addEventListener('change', fitPreview);
+  else if (mqWide.addListener) mqWide.addListener(fitPreview);
+  // 侧栏面板折叠/展开、预览区或文案面板尺寸变化时重新适配
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(fitPreview);
+    ro.observe($('previewArea'));
+    ro.observe($('xhsCopyPanel'));
+  }
 
   /* ---------------- 文本复制（含 file:// 环境降级） ---------------- */
   function copyText(text) {
@@ -293,7 +304,7 @@
         content: content.xhs_content || ($('f_quote').value + '\n' + content.points.join('、') + '。'),
         tags: (content.xhs_tags || []).join(' ')
       });
-      showXhsPanel();
+      fitPreview();
 
       toast('✅ 卡片生成完成，发布文案已同步生成', 'ok');
     } catch (e) {
@@ -372,7 +383,8 @@
       }
     });
 
-    // 小红书文案复制按钮
+    // 小红书文案：标题字数实时计数 + 复制按钮
+    $('xhs_title').addEventListener('input', updateTitleCount);
     document.querySelectorAll('.xhs-block [data-copy]').forEach(btn => {
       btn.addEventListener('click', () => copyField(btn.dataset.copy));
     });
@@ -451,6 +463,7 @@
     }
 
     refreshCfgChip();
+    updateTitleCount();
     fitPreview();
     if ('fonts' in document) document.fonts.ready.then(() => GX.card.fit());
   }
