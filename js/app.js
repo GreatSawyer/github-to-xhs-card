@@ -466,6 +466,18 @@
     updateTitleCount();
     fitPreview();
     if ('fonts' in document) document.fonts.ready.then(() => GX.card.fit());
+
+    // URL 参数入口（扩展 popup 会带参打开工作台；网页版无参数时无感知）：
+    //   ?repo=owner/repo  预填项目地址
+    //   &auto=1           预填后自动触发「智能生成」
+    try {
+      const qs = new URLSearchParams(location.search);
+      const repo = qs.get('repo');
+      if (repo) {
+        $('repoUrl').value = repo;
+        if (qs.get('auto') === '1') generate();
+      }
+    } catch (e) { /* 忽略 */ }
   }
 
   if (document.readyState === 'loading') {

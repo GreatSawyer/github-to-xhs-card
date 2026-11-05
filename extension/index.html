@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub → 小红书卡片生成器</title>
+<link rel="icon" href="icons/icon48.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/900.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="logo">
+    <span class="logo-mark">GH</span>
+    <div class="logo-text">
+      <b>GitHub 小红书卡片生成器</b>
+      <span>输入项目地址 → AI 读取 README → 生成种草卡片</span>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <span class="cfg-chip" id="cfgChip" title="当前模型配置">未配置 API</span>
+    <button class="btn ghost" id="btnConfig">⚙️ 配置 API</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ============ 左侧操作栏 ============ -->
+  <aside class="sidebar">
+
+    <section class="panel p-input">
+      <h2><span class="stepnum">①</span> 获取项目信息</h2>
+      <div class="urlrow">
+        <input id="repoUrl" spellcheck="false"
+               placeholder="https://github.com/owner/repo 或 owner/repo">
+        <button id="btnGenerate" class="btn primary">✨ 智能生成</button>
+      </div>
+      <ol class="steps" id="steps">
+        <li data-step="1" data-state="pending"><span class="dot"></span>读取 README</li>
+        <li data-step="2" data-state="pending"><span class="dot"></span>AI 解析内容</li>
+        <li data-step="3" data-state="pending"><span class="dot"></span>填充卡片</li>
+      </ol>
+      <details id="readmeBox" class="readme" hidden>
+        <summary>README 已读取（<span id="readmeLen">0</span> 字，点击预览）</summary>
+        <pre id="readmePre"></pre>
+      </details>
+    </section>
+
+    <section class="panel p-edit">
+      <h2><span class="stepnum">②</span> 卡片内容 <em class="muted">（可手动编辑）</em></h2>
+
+      <details open class="group">
+        <summary>基础信息</summary>
+        <div class="grid2">
+          <div class="field"><label>栏目编号</label><input id="f_no" placeholder="002"></div>
+          <div class="field"><label>精选序号（留空则分类靠左）</label><input id="f_index" placeholder="01"></div>
+        </div>
+        <div class="field"><label>栏目名称（左上角）</label><input id="f_series"></div>
+        <div class="field"><label>右上角标语</label><input id="f_tagline"></div>
+        <div class="field"><label>分类（金色小字）</label><input id="f_category" placeholder="Windows 效率工具"></div>
+        <div class="field"><label>项目名（大标题）</label><input id="f_title" placeholder="PowerToys"></div>
+        <div class="field"><label>副标题</label><input id="f_subtitle" placeholder="Windows 原来还能这样用？"></div>
+        <div class="grid2">
+          <div class="field"><label>GitHub Stars</label><input id="f_stars" placeholder="约 13.96 万"></div>
+          <div class="field"><label>获取方式</label><input id="f_usage" placeholder="安装桌面程序"></div>
+        </div>
+      </details>
+
+      <details open class="group">
+        <summary>内容要点</summary>
+        <div class="field"><label>能用来做什么（每行一条，最多 4 条）</label>
+          <textarea id="f_points" rows="4" placeholder="自由分区排列窗口&#10;批量重命名文件&#10;识别屏幕上的文字"></textarea>
+        </div>
+        <div class="field"><label>一句话看懂</label><textarea id="f_quote" rows="2"></textarea></div>
+        <div class="grid2">
+          <div class="field"><label>适合谁</label><input id="f_audience"></div>
+          <div class="field"><label>先知道这点</label><input id="f_caveat"></div>
+        </div>
+      </details>
+
+      <details class="group">
+        <summary>视觉区</summary>
+        <div class="grid2">
+          <div class="field"><label>emoji 图标</label><input id="f_emoji" placeholder="🪟"></div>
+          <div class="field"><label>语言标签</label><input id="f_lang" placeholder="Rust"></div>
+        </div>
+        <div class="field"><label>上传图片（可选，替换 emoji）</label>
+          <input type="file" id="f_imgFile" accept="image/*">
+        </div>
+        <div class="field"><label>或图片外链（需允许跨域）</label>
+          <div class="urlrow">
+            <input id="f_imgUrl" placeholder="https://...">
+            <button id="btnImgClear" class="btn ghost small">清除图片</button>
+          </div>
+        </div>
+      </details>
+
+      <details class="group">
+        <summary>页脚</summary>
+        <div class="grid2">
+          <div class="field"><label>仓库名</label><input id="f_repo" placeholder="microsoft/PowerToys"></div>
+          <div class="field"><label>署名</label><input id="f_author"></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label>日期（留空隐藏）</label><input type="date" id="f_date"></div>
+          <div class="field"><label>页码（留空隐藏）</label>
+            <div class="grid2 tight"><input id="f_page" placeholder="02"><input id="f_pageTotal" placeholder="11"></div>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <section class="panel p-style">
+      <h2><span class="stepnum">③</span> 样式与导出</h2>
+      <div class="style-grid" id="styleGrid"></div>
+      <div class="export-row">
+        <button id="btnExport" class="btn primary">⬇️ 导出 PNG</button>
+        <button id="btnCopy" class="btn ghost">📋 复制图片</button>
+      </div>
+      <p class="hint">1080 × 1440 · 3:4 竖版 · 适配小红书首图</p>
+      <button id="btnDemo" class="btn link">↺ 填入示例数据</button>
+    </section>
+
+  </aside>
+
+  <!-- ============ 右侧卡片预览 ============ -->
+  <section class="preview" id="previewArea">
+    <div id="previewWrap">
+      <div id="previewStage">        <div class="xcard style-magazine" id="cardRoot">
+
+          <header class="xc-top">
+            <span class="xc-brand" id="xcBrand">GitHub 宝藏精选</span>
+            <span class="xc-no" id="xcNo">NO.002</span>
+            <span class="xc-tagline" id="xcTagline">高星项目 · 逐个认识</span>
+          </header>
+
+          <div class="xc-kicker">
+            <span id="xcKickerPrefix"><span id="xcKickerIndex">精选 01</span><i class="xc-slash">/</i></span><span id="xcCategory">Windows 效率工具</span>
+          </div>
+
+          <h1 class="xc-title" id="xcTitle">PowerToys</h1>
+          <h2 class="xc-subtitle" id="xcSubtitle">Windows 原来还能这样用？</h2>
+
+          <div class="xc-meta">
+            <span id="xcStars">GitHub Stars 约 13.96 万</span>
+            <i class="xc-dot" id="xcMetaDot">·</i>
+            <span id="xcUsage">安装桌面程序</span>
+          </div>
+
+          <div class="xc-divider"></div>
+
+          <div class="xc-body">
+            <figure class="xc-visual">
+              <div class="xc-visual-box" id="xcVisualBox">
+                <span class="xc-lang-chip" id="xcLang">Rust</span>
+                <span class="xc-visual-emoji" id="xcEmoji">🪟</span>
+                <img class="xc-visual-img" id="xcImg" alt="" hidden>
+              </div>
+            </figure>
+            <div class="xc-points">
+              <h3 class="xc-points-title">能用来做什么</h3>
+              <ol class="xc-points-list" id="xcPoints">
+                <li><span class="xc-pt-num">01</span><span class="xc-pt-text">自由分区排列窗口</span></li>
+                <li><span class="xc-pt-num">02</span><span class="xc-pt-text">批量重命名文件</span></li>
+                <li><span class="xc-pt-num">03</span><span class="xc-pt-text">识别屏幕上的文字</span></li>
+              </ol>
+            </div>
+          </div>
+
+          <div class="xc-quote">
+            <div class="xc-quote-label">一句话看懂</div>
+            <p class="xc-quote-text" id="xcQuote">微软做的免费效率工具箱，把常用操作变得更顺手。</p>
+          </div>
+
+          <div class="xc-cols">
+            <div class="xc-col">
+              <h3 class="xc-col-title">适合谁</h3>
+              <p class="xc-col-text" id="xcAudience">Windows 办公和学习用户</p>
+            </div>
+            <div class="xc-col-sep"></div>
+            <div class="xc-col">
+              <h3 class="xc-col-title">先知道这点</h3>
+              <p class="xc-col-text" id="xcCaveat">仅支持 Windows；功能较多，可按需开启。</p>
+            </div>
+          </div>
+
+          <div class="xc-repo">仓库名 <b id="xcRepo">microsoft/PowerToys</b></div>
+
+          <footer class="xc-footer">
+            <span class="xc-foot-left" id="xcAuthor">Mr. Vmn · GitHub 宝藏精选</span>
+            <span class="xc-foot-right" id="xcDate">2026.11.04</span>
+            <span class="xc-page" id="xcPageBox"><b id="xcPage">02</b> <i>/</i> <span id="xcPageTotal">11</span></span>
+          </footer>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 小红书发布文案（AI 解析后同步生成，常驻第三栏） -->
+  <aside class="xhs-copy" id="xhsCopyPanel">
+    <div class="xhs-head">
+      <h2>📝 小红书发布文案</h2>
+      <button id="btnCopyAll" class="btn ghost small">📋 复制全部</button>
+    </div>
+    <div class="xhs-block">
+      <div class="xhs-block-head">
+        <span>标题（≤20字）<b class="xhs-count" id="xhsTitleCount">0/20</b></span>
+        <button class="btn link small" data-copy="xhs_title">复制</button>
+      </div>
+      <textarea id="xhs_title" rows="2" placeholder="AI 解析完成后自动生成"></textarea>
+    </div>
+    <div class="xhs-block">
+      <div class="xhs-block-head">
+        <span>正文</span>
+        <button class="btn link small" data-copy="xhs_content">复制</button>
+      </div>
+      <textarea id="xhs_content" rows="7" placeholder="AI 解析完成后自动生成"></textarea>
+    </div>
+    <div class="xhs-block">
+      <div class="xhs-block-head">
+        <span>标签</span>
+        <button class="btn link small" data-copy="xhs_tags">复制</button>
+      </div>
+      <textarea id="xhs_tags" rows="2" placeholder="AI 解析完成后自动生成"></textarea>
+    </div>
+    <p class="xhs-hint">AI 解析项目后自动生成，可直接编辑；发布时标题填入笔记标题框，正文 + 标签一起填入正文框。</p>
+  </aside>
+
+</main>
+
+<!-- ============ API 配置弹窗 ============ -->
+<div class="modal-overlay" id="configModal" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <h3>⚙️ 接口配置（OpenAI 格式）</h3>
+      <button class="iconbtn" id="cfgClose" title="关闭（已填写但未保存的内容会保留）">✕</button>
+    </div>
+
+    <label class="mlabel">接口地址 Base URL（填到 /v1 为止）</label>
+    <input id="cfg_baseUrl" spellcheck="false" placeholder="https://api.openai.com/v1">
+    <div class="presets" id="cfgPresets">
+      <button data-b="https://api.openai.com/v1" data-m="gpt-4o-mini">OpenAI</button>
+      <button data-b="https://api.deepseek.com/v1" data-m="deepseek-chat">DeepSeek</button>
+      <button data-b="https://ark.cn-beijing.volces.com/api/plan/v3" data-m="doubao-seed-2-1-lite-260915">火山方舟 · 豆包（Agent Plan）</button>
+      <button data-b="https://api.siliconflow.cn/v1" data-m="Qwen/Qwen2.5-72B-Instruct">硅基流动</button>
+      <button data-b="http://localhost:11434/v1" data-m="qwen2.5:7b">Ollama 本地</button>
+    </div>
+
+    <label class="mlabel">API Key</label>
+    <input id="cfg_apiKey" type="password" spellcheck="false" placeholder="sk-...">
+
+    <div class="grid2">
+      <div><label class="mlabel">模型名称</label><input id="cfg_model" spellcheck="false" placeholder="gpt-4o-mini"></div>
+      <div><label class="mlabel">温度</label><input id="cfg_temp" type="number" min="0" max="2" step="0.1" value="0.6"></div>
+    </div>
+
+    <label class="mlabel">GitHub Token（可选，避免匿名限流）</label>
+    <input id="cfg_ghToken" type="password" spellcheck="false" placeholder="ghp_...（留空则匿名访问）">
+
+    <p class="hint">🔒 Key 仅保存在本机浏览器 localStorage，不会上传到任何服务器。接口需支持浏览器跨域（CORS）方可直接调用。<br>💡 火山方舟：Agent Plan 套餐用 <code>/api/plan/v3</code> + 模型名（其网关暂不允许浏览器直接携带 Authorization，需自建代理转发）；按量付费平台用 <code>/api/v3</code> + <code>ep-xxx</code> 接入点。</p>
+
+    <div class="modal-foot">
+      <button id="cfgTest" class="btn ghost">🔌 测试连接</button>
+      <span class="spacer"></span>
+      <button id="cfgSave" class="btn primary">保存配置</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<!-- html2canvas 本地打包（MV3 禁止远程脚本；export.js 检测到即直接使用） -->
+<script src="lib/html2canvas.min.js"></script>
+<script src="js/github.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/card.js"></script>
+<script src="js/export.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

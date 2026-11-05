@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+  :root {
+    --ink: #1D3B2C; --accent: #A9772F; --red: #E4574A;
+    --sub: #8B9087; --line: #E8E2D2; --bg: #FFFDF7; --tint: #F7F3E8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 400px; padding: 18px 18px 14px; background: var(--bg);
+    font: 14px/1.5 "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; color: var(--ink);
+  }
+  .head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .logo {
+    width: 34px; height: 34px; border-radius: 9px; flex: 0 0 auto;
+    background: linear-gradient(135deg, #1D3B2C, #A9772F);
+    color: #fff; font-weight: 900; font-size: 13px; letter-spacing: .5px;
+    display: grid; place-items: center;
+  }
+  .head b { font-size: 15px; display: block; }
+  .head span { font-size: 11.5px; color: var(--sub); display: block; margin-top: 1px; }
+  .cfg-chip {
+    margin-left: auto; font-size: 11px; padding: 3px 9px; border-radius: 999px;
+    background: #FDEEEE; color: var(--red); white-space: nowrap;
+  }
+  .cfg-chip.ok { background: #EAF4EC; color: #2E7D4F; }
+
+  /* 自动识别区 */
+  .detect { border: 1.5px solid var(--line); border-radius: 12px; padding: 13px 14px; background: #fff; }
+  .detect.found { border-color: #CFE5D6; background: #F6FBF7; }
+  .detect-label { font-size: 11.5px; color: var(--sub); letter-spacing: .5px; margin-bottom: 6px; }
+  .repo-line { display: flex; align-items: center; gap: 8px; }
+  .repo-name { font-weight: 700; font-size: 14.5px; word-break: break-all; }
+  .repo-name .octicon { flex: 0 0 auto; }
+  .detect-tip { font-size: 12px; color: var(--sub); }
+  .go-btn {
+    margin-left: auto; flex: 0 0 auto; border: 0; cursor: pointer;
+    background: linear-gradient(135deg, #1D3B2C, #A9772F); color: #fff;
+    font-size: 13px; font-weight: 700; padding: 8px 14px; border-radius: 9px;
+  }
+  .go-btn:hover { filter: brightness(1.12); }
+  .go-btn:active { transform: translateY(1px); }
+
+  /* 手动粘贴区 */
+  .manual { margin-top: 12px; }
+  .manual-label { font-size: 11.5px; color: var(--sub); letter-spacing: .5px; margin-bottom: 6px; }
+  .input-row { display: flex; gap: 8px; }
+  .input-row input {
+    flex: 1; min-width: 0; border: 1.5px solid var(--line); border-radius: 9px;
+    padding: 8px 11px; font-size: 13px; color: var(--ink); background: #fff; outline: none;
+  }
+  .input-row input:focus { border-color: var(--accent); }
+  .input-row button {
+    flex: 0 0 auto; border: 1.5px solid var(--line); background: var(--tint); cursor: pointer;
+    color: var(--ink); font-size: 13px; font-weight: 700; padding: 8px 13px; border-radius: 9px;
+  }
+  .input-row button:hover { border-color: var(--accent); color: var(--accent); }
+
+  .foot { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line);
+    font-size: 11px; color: var(--sub); }
+  .foot a { color: var(--accent); text-decoration: none; }
+  .err { font-size: 12px; color: var(--red); margin-top: 6px; display: none; }
+</style>
+</head>
+<body>
+
+<div class="head">
+  <div class="logo">GH</div>
+  <div>
+    <b>GitHub 小红书卡片生成器</b>
+    <span>识别当前仓库 → 一键生成种草卡片</span>
+  </div>
+  <span class="cfg-chip" id="cfgChip">检测中…</span>
+</div>
+
+<!-- 自动识别当前标签页 -->
+<div class="detect" id="detectBox">
+  <div class="detect-label">当前标签页</div>
+  <div class="repo-line" id="repoLine" style="display:none">
+    <span class="repo-name" id="repoName"></span>
+    <button class="go-btn" id="btnAuto">⚡ 生成卡片</button>
+  </div>
+  <div class="detect-tip" id="detectTip">未检测到 GitHub 项目页，可粘贴地址到下方。</div>
+  <div class="err" id="detectErr"></div>
+</div>
+
+<!-- 手动粘贴 -->
+<div class="manual">
+  <div class="manual-label">或手动粘贴项目地址</div>
+  <div class="input-row">
+    <input id="repoUrl" spellcheck="false" placeholder="https://github.com/owner/repo 或 owner/repo">
+    <button id="btnOpen">打开工作台</button>
+  </div>
+</div>
+
+<div class="foot">
+  打开后自动预填地址；AI 接口在 <a href="#" id="lnkHelp">工作台右上角「配置 API」</a>设置。
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>
