@@ -5,9 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GitHub → 小红书卡片生成器</title>
 <link rel="icon" href="icons/icon48.png">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/index.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/700.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/900.css">
+<!-- 只加载衬线标题实际用到的字重，且仅简体中文 + 拉丁；不阻塞首屏 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/latin-700.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/latin-900.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/chinese-simplified-700.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/chinese-simplified-900.css" media="print" onload="this.media='all'">
+<noscript>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/latin-700.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/latin-900.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/chinese-simplified-700.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5/chinese-simplified-900.css">
+</noscript>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -114,7 +122,7 @@
     </section>
 
     <section class="panel p-style">
-      <h2><span class="stepnum">③</span> 样式与导出</h2>
+      <h2><span class="stepnum">③</span> 样式与导出 <em class="muted" id="styleCount"></em></h2>
       <div class="style-grid" id="styleGrid"></div>
       <div class="export-row">
         <button id="btnExport" class="btn primary">⬇️ 导出 PNG</button>
@@ -128,6 +136,12 @@
 
   <!-- ============ 右侧卡片预览 ============ -->
   <section class="preview" id="previewArea">
+    <div class="preview-stack">
+    <div class="preview-bar">
+      <span class="preview-style-name"><i id="previewStyleDot"></i><span id="previewStyleName">复古杂志</span></span>
+      <div class="preview-styles" id="previewStyles" role="listbox" aria-label="快速切换模板"></div>
+      <span class="preview-size">1080 × 1440</span>
+    </div>
     <div id="previewWrap">
       <div id="previewStage">        <div class="xcard style-magazine" id="cardRoot">
 
@@ -157,7 +171,7 @@
               <div class="xc-visual-box" id="xcVisualBox">
                 <span class="xc-lang-chip" id="xcLang">Rust</span>
                 <span class="xc-visual-emoji" id="xcEmoji">🪟</span>
-                <img class="xc-visual-img" id="xcImg" alt="" hidden>
+                <img class="xc-visual-img" id="xcImg" alt="" hidden decoding="async">
               </div>
             </figure>
             <div class="xc-points">
@@ -197,6 +211,7 @@
 
         </div>
       </div>
+    </div>
     </div>
   </section>
 

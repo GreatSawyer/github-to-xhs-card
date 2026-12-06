@@ -37,6 +37,10 @@
    */
   async function toCanvas(cardEl) {
     await ensureLib();
+    // 衬线字体异步加载，导出前等字体就绪，避免截到回退字体
+    if (document.fonts && document.fonts.ready) {
+      try { await document.fonts.ready; } catch (e) { /* 忽略，继续用已有字体导出 */ }
+    }
     return window.html2canvas(cardEl, {
       scale: 1,
       width: 1080,

@@ -5,6 +5,7 @@
   const $ = id => document.getElementById(id);
   const STORE_DRAFT = 'ghxhs.draft.v1';
   const STORE_STYLE = 'ghxhs.style.v1';
+  const STORE_IMG = 'ghxhs.img.v1';
 
   const state = {
     meta: null,      // GitHub repo 元信息
@@ -49,14 +50,51 @@
     FIELDS.forEach(f => { $('f_' + f).value = d[f] != null ? d[f] : ''; });
   }
 
-  function renderAll() { GX.card.render(collect()); saveDraft(); }
+  // 输入时同一帧只渲染一次，避免 input + change 连打两次布局
+  let renderQueued = false;
+  let renderRaf = 0;
+  function flushRender() {
+    renderQueued = false;
+    renderRaf = 0;
+    GX.card.render(collect());
+    saveDraft();
+  }
+  function renderAll() {
+    if (renderQueued) return;
+    renderQueued = true;
+    renderRaf = requestAnimationFrame(flushRender);
+  }
+  function renderNow() {
+    if (renderRaf) cancelAnimationFrame(renderRaf);
+    renderQueued = false;
+    renderRaf = 0;
+    GX.card.render(collect());
+    saveDraft();
+  }
 
   let draftTimer = null;
+  function draftPayload() {
+    const d = {};
+    FIELDS.forEach(f => { d[f] = $('f_' + f).value; });
+    d.xhs_title = $('xhs_title').value;
+    d.xhs_content = $('xhs_content').value;
+    d.xhs_tags = $('xhs_tags').value;
+    return d;
+  }
   function saveDraft() {
     clearTimeout(draftTimer);
     draftTimer = setTimeout(() => {
-      try { localStorage.setItem(STORE_DRAFT, JSON.stringify(collect())); } catch (e) { /* 忽略 */ }
-    }, 300);
+      try { localStorage.setItem(STORE_DRAFT, JSON.stringify(draftPayload())); } catch (e) { /* 忽略 */ }
+    }, 400);
+  }
+  // 图片单独存：data URL 可能数 MB，不能跟每次按键的文案草稿绑在一起序列化
+  function saveImage() {
+    try {
+      if (state.image && state.image.src) localStorage.setItem(STORE_IMG, state.image.src);
+      else localStorage.removeItem(STORE_IMG);
+    } catch (e) {
+      try { localStorage.removeItem(STORE_IMG); } catch (err) { /* 超出配额则放弃图片草稿 */ }
+    }
   }
 
   /* ---------------- 示例数据 ---------------- */
@@ -82,7 +120,7 @@
   };
 
   const DEMO_XHS = {
-    title: '🪟 Windows 原来还能这样用？微软宝藏工具箱',
+    title: '🪟 Windows 原来还能这样用',
     content: '微软官方出品的免费效率工具箱 PowerToys，把 Windows 常用操作全部变顺手👇\n🖥️ 窗口一键分区排版\n📁 文件批量重命名\n🔍 识别屏幕上的文字\n装完直呼相见恨晚，办公学习效率直接翻倍！\n先收藏起来慢慢看～',
     tags: '#GitHub #开源项目 #Windows #效率工具 #PowerToys'
   };
@@ -103,8 +141,9 @@
 
   function loadDemo() {
     state.image = null;
+    saveImage();
     fillForm(DEMO);
-    renderAll();
+    renderNow();
     fillXhsPanel(DEMO_XHS);
   }
 
@@ -116,23 +155,38 @@
     const area = $('previewArea');
     const stage = $('previewStage');
     const wrap = $('previewWrap');
-    const pad = mqWide.matches ? 72 : 48;
-    const availW = area.clientWidth - pad;
+    const cs = getComputedStyle(area);
+    const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+    const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    const bar = area.querySelector('.preview-bar');
+    const barH = bar ? bar.offsetHeight + 10 : 0;
+    const availW = area.clientWidth - padX;
     // 三栏：卡片在独立预览列内按高宽双向适配；两栏/单列：预览纵向自然流，只按宽度缩放
-    const availH = mqWide.matches ? area.clientHeight - pad : Infinity;
-    const s = Math.max(0.1, Math.min(availW / 1080, availH / 1440, 1));
-    stage.style.transform = 'scale(' + s + ')';
-    wrap.style.width = 1080 * s + 'px';
-    wrap.style.height = 1440 * s + 'px';
+    const availH = mqWide.matches ? area.clientHeight - padY - barH : Infinity;
+    const s = Math.max(0.12, Math.min(availW / 1080, availH / 1440, 1));
+    const scale = 'scale(' + s + ')';
+    if (stage.style.transform !== scale) stage.style.transform = scale;
+    const w = (1080 * s) + 'px';
+    const h = (1440 * s) + 'px';
+    if (wrap.style.width !== w) wrap.style.width = w;
+    if (wrap.style.height !== h) wrap.style.height = h;
+    const stack = area.querySelector('.preview-stack');
+    if (stack && stack.style.width !== w) stack.style.width = w;
   }
-  window.addEventListener('resize', fitPreview);
-  if (mqWide.addEventListener) mqWide.addEventListener('change', fitPreview);
-  else if (mqWide.addListener) mqWide.addListener(fitPreview);
-  // 侧栏面板折叠/展开、预览区或文案面板尺寸变化时重新适配
+  let fitQueued = false;
+  function scheduleFitPreview() {
+    if (fitQueued) return;
+    fitQueued = true;
+    requestAnimationFrame(() => {
+      fitQueued = false;
+      fitPreview();
+    });
+  }
+  window.addEventListener('resize', scheduleFitPreview);
+  if (mqWide.addEventListener) mqWide.addEventListener('change', scheduleFitPreview);
+  else if (mqWide.addListener) mqWide.addListener(scheduleFitPreview);
   if (window.ResizeObserver) {
-    const ro = new ResizeObserver(fitPreview);
-    ro.observe($('previewArea'));
-    ro.observe($('xhsCopyPanel'));
+    new ResizeObserver(scheduleFitPreview).observe($('previewArea'));
   }
 
   /* ---------------- 文本复制（含 file:// 环境降级） ---------------- */
@@ -168,31 +222,109 @@
 
   /* ---------------- 样式选择 ---------------- */
   const THEMES = [
-    { id: 'style-magazine', name: '复古杂志', desc: '奶油底 · 墨绿衬线', bg: '#F7F3E8', fg: '#1D3B2C', ac: '#A9772F', icon: '📰' },
-    { id: 'style-blush', name: '小红书暖粉', desc: '奶油粉 · 圆角', bg: '#FFF6F2', fg: '#402E2B', ac: '#E4574A', icon: '🌸' },
-    { id: 'style-mono', name: '极简黑白', desc: '白底 · 瑞士网格', bg: '#FFFFFF', fg: '#141414', ac: '#141414', icon: '◼️' },
-    { id: 'style-night', name: '暗夜科技', desc: '深蓝 · 荧光青', bg: '#0D1524', fg: '#EAF1FB', ac: '#53C7F5', icon: '🌙' }
+    { id: 'style-magazine', name: '复古杂志', desc: '奶油底 · 墨绿衬线', bg: '#F7F3E8', fg: '#1D3B2C', ac: '#A9772F' },
+    { id: 'style-blush', name: '小红书暖粉', desc: '奶油粉 · 圆角', bg: '#FFF6F2', fg: '#402E2B', ac: '#E4574A' },
+    { id: 'style-mono', name: '极简黑白', desc: '白底 · 瑞士网格', bg: '#FFFFFF', fg: '#141414', ac: '#141414' },
+    { id: 'style-night', name: '暗夜科技', desc: '深蓝 · 荧光青', bg: '#0D1524', fg: '#EAF1FB', ac: '#53C7F5' },
+    { id: 'style-washi', name: '和纸朱印', desc: '宣纸网格 · 朱印双框', bg: '#F4EBDC', fg: '#2B2419', ac: '#C23B2E' },
+    { id: 'style-news', name: '头版报纸', desc: '新闻纸 · 粗栏线', bg: '#F6F3EA', fg: '#161616', ac: '#9E1B16' },
+    { id: 'style-pop', name: '波普撞色', desc: '明黄网点 · 硬边色块', bg: '#FFE84A', fg: '#141414', ac: '#FF2E63' },
+    { id: 'style-terminal', name: '终端磷光', desc: '黑底等宽 · 扫描线', bg: '#071007', fg: '#C8FFD4', ac: '#5DFF8A' },
+    { id: 'style-aurora', name: '极光玻璃', desc: '暗底渐变 · 玻璃块', bg: '#120E28', fg: '#F6F2FF', ac: '#7EF0D0' },
+    { id: 'style-film', name: '胶片暗房', desc: '片孔齿边 · 琥珀暖调', bg: '#1C1410', fg: '#F6E7D4', ac: '#E8A15A' }
   ];
+
+  function swatchInk(hex) {
+    const n = parseInt(String(hex).replace('#', ''), 16);
+    const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return (r * 299 + g * 587 + b * 114) / 1000 < 150;
+  }
+
+  function selectStyle(id) {
+    const theme = THEMES.find(t => t.id === id) || THEMES[0];
+    try { localStorage.setItem(STORE_STYLE, theme.id); } catch (e) { /* 忽略 */ }
+    GX.card.setStyle(theme.id);
+    const grid = $('styleGrid');
+    grid.querySelectorAll('.style-item').forEach((btn, i) => {
+      const on = THEMES[i] && THEMES[i].id === theme.id;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    const quick = $('previewStyles');
+    if (quick) {
+      quick.querySelectorAll('.preview-dotbtn').forEach((btn, i) => {
+        const on = THEMES[i] && THEMES[i].id === theme.id;
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+    }
+    $('previewStyleName').textContent = theme.name;
+    $('previewStyleDot').style.background = theme.ac;
+    const count = $('styleCount');
+    if (count) count.textContent = THEMES.length + ' 套';
+  }
 
   function buildStyleGrid() {
     const grid = $('styleGrid');
-    grid.innerHTML = '';
-    const current = localStorage.getItem(STORE_STYLE) || 'style-magazine';
+    grid.replaceChildren();
+    grid.setAttribute('role', 'listbox');
+    grid.setAttribute('aria-label', '卡片模板');
+    let current = 'style-magazine';
+    try { current = localStorage.getItem(STORE_STYLE) || current; } catch (e) { /* 忽略 */ }
+    if (!THEMES.some(t => t.id === current)) current = 'style-magazine';
+
     THEMES.forEach(t => {
       const btn = document.createElement('button');
-      btn.className = 'style-item' + (t.id === current ? ' active' : '');
-      btn.innerHTML =
-        '<span class="style-swatch" style="background:' + t.bg + ';color:' + t.ac + '">' + t.icon + '</span>' +
-        '<span class="t"><b>' + t.name + '</b><span>' + t.desc + '</span></span>';
-      btn.addEventListener('click', () => {
-        localStorage.setItem(STORE_STYLE, t.id);
-        grid.querySelectorAll('.style-item').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        GX.card.setStyle(t.id);
+      btn.type = 'button';
+      btn.className = 'style-item';
+      btn.setAttribute('role', 'option');
+      btn.title = t.name + ' · ' + t.desc;
+
+      const sw = document.createElement('span');
+      sw.className = 'style-swatch';
+      sw.style.background = t.bg;
+      sw.style.color = t.ac;
+      sw.style.boxShadow = 'inset 0 0 0 1px ' + (swatchInk(t.bg) ? 'rgba(255,255,255,.2)' : 'rgba(0,0,0,.14)');
+      ['sw-bar', 'sw-title', 'sw-line', 'sw-line short'].forEach(cls => {
+        const mark = document.createElement('i');
+        mark.className = cls;
+        sw.appendChild(mark);
       });
+
+      const label = document.createElement('span');
+      label.className = 't';
+      const name = document.createElement('b');
+      name.textContent = t.name;
+      const desc = document.createElement('span');
+      desc.textContent = t.desc;
+      label.appendChild(name);
+      label.appendChild(desc);
+
+      btn.appendChild(sw);
+      btn.appendChild(label);
+      btn.addEventListener('click', () => selectStyle(t.id));
       grid.appendChild(btn);
     });
-    GX.card.setStyle(current);
+
+    const quick = $('previewStyles');
+    if (quick) {
+      quick.replaceChildren();
+      THEMES.forEach(t => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'preview-dotbtn';
+        dot.title = t.name + ' · ' + t.desc;
+        dot.setAttribute('role', 'option');
+        dot.setAttribute('aria-label', t.name);
+        dot.style.background = t.bg;
+        dot.style.color = t.ac;
+        const mark = document.createElement('i');
+        dot.appendChild(mark);
+        dot.addEventListener('click', () => selectStyle(t.id));
+        quick.appendChild(dot);
+      });
+    }
+    selectStyle(current);
   }
 
   /* ---------------- 配置弹窗 ---------------- */
@@ -244,15 +376,19 @@
 
     const cfg = GX.ai.load();
     const btn = $('btnGenerate');
+    const btnLabel = btn.textContent;
     btn.disabled = true;
+    btn.textContent = '生成中…';
     resetSteps();
 
     try {
-      // 步骤 1：读取 README + 仓库信息
+      // 步骤 1：仓库信息与 README 互不依赖，并行请求
       setStep(1, 'active');
       toast('正在读取 ' + parsed.owner + '/' + parsed.repo + ' 的 README…');
-      const meta = await GX.github.fetchRepoMeta(parsed.owner, parsed.repo, cfg.ghToken);
-      const readme = await GX.github.fetchReadme(parsed.owner, parsed.repo, cfg.ghToken);
+      const [meta, readme] = await Promise.all([
+        GX.github.fetchRepoMeta(parsed.owner, parsed.repo, cfg.ghToken),
+        GX.github.fetchReadme(parsed.owner, parsed.repo, cfg.ghToken)
+      ]);
       state.meta = meta;
       state.readme = readme;
 
@@ -274,7 +410,7 @@
         setStep(2, 'error');
         toast('尚未配置 AI 接口，已先填入仓库基础信息。点击右上角「⚙️ 配置 API」后重新生成。', 'warn', 5000);
         openConfig();
-        renderAll();
+        renderNow();
         return;
       }
 
@@ -295,7 +431,7 @@
       $('f_audience').value = content.audience;
       $('f_caveat').value = content.caveat;
       $('f_emoji').value = content.emoji;
-      renderAll();
+      renderNow();
       setStep(3, 'done');
 
       // 同步生成小红书发布文案
@@ -314,6 +450,7 @@
       toast('❌ ' + e.message, 'error', 6000);
     } finally {
       btn.disabled = false;
+      btn.textContent = btnLabel;
     }
   }
 
@@ -324,7 +461,8 @@
     const reader = new FileReader();
     reader.onload = () => {
       state.image = { src: reader.result };
-      renderAll();
+      saveImage();
+      renderNow();
       toast('图片已替换到卡片', 'ok');
     };
     reader.readAsDataURL(file);
@@ -350,19 +488,23 @@
       const url = e.target.value.trim();
       if (!url) return;
       state.image = { src: url };
-      renderAll();
+      saveImage();
+      renderNow();
     });
     $('btnImgClear').addEventListener('click', () => {
       state.image = null;
       $('f_imgFile').value = '';
       $('f_imgUrl').value = '';
-      renderAll();
+      saveImage();
+      renderNow();
     });
 
     // 导出
     $('btnExport').addEventListener('click', async () => {
       const btn = $('btnExport');
+      const old = btn.textContent;
       btn.disabled = true;
+      btn.textContent = '导出中…';
       try {
         const title = $('f_title').value.trim() || '卡片';
         await GX.exporter.downloadPNG($('cardRoot'), '小红书卡片-' + title + '-' + todayStr() + '.png');
@@ -371,20 +513,30 @@
         toast('导出失败：' + e.message, 'error', 5000);
       } finally {
         btn.disabled = false;
+        btn.textContent = old;
       }
     });
 
     $('btnCopy').addEventListener('click', async () => {
+      const btn = $('btnCopy');
+      const old = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '复制中…';
       try {
         await GX.exporter.copyPNG($('cardRoot'));
         toast('✅ 图片已复制，可直接粘贴到小红书', 'ok');
       } catch (e) {
         toast(e.message, 'warn', 5000);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = old;
       }
     });
 
     // 小红书文案：标题字数实时计数 + 复制按钮
-    $('xhs_title').addEventListener('input', updateTitleCount);
+    $('xhs_title').addEventListener('input', () => { updateTitleCount(); saveDraft(); });
+    $('xhs_content').addEventListener('input', saveDraft);
+    $('xhs_tags').addEventListener('input', saveDraft);
     document.querySelectorAll('.xhs-block [data-copy]').forEach(btn => {
       btn.addEventListener('click', () => copyField(btn.dataset.copy));
     });
@@ -452,12 +604,22 @@
     bind();
     buildStyleGrid();
 
-    // 恢复草稿或示例数据
+    // 恢复草稿或示例数据（文案与图片分开存；旧草稿里的 points 数组、内嵌图片仍可读）
     let draft = null;
     try { draft = JSON.parse(localStorage.getItem(STORE_DRAFT) || 'null'); } catch (e) { /* 忽略 */ }
-    if (draft && draft.title) {
+    let img = '';
+    try { img = localStorage.getItem(STORE_IMG) || ''; } catch (e) { /* 忽略 */ }
+    if (!img && draft && draft.image && draft.image.src) img = draft.image.src;
+    if (draft && (draft.title || draft.xhs_title)) {
+      if (img) state.image = { src: img };
+      if (Array.isArray(draft.points)) draft.points = draft.points.join('\n');
       fillForm(draft);
-      renderAll();
+      fillXhsPanel({
+        title: draft.xhs_title || '',
+        content: draft.xhs_content || '',
+        tags: draft.xhs_tags || ''
+      });
+      renderNow();
     } else {
       loadDemo();
     }
